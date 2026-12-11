@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use std::collections::BTreeMap;
 use rfd::FileDialog;
-use crate::models::{MacroKey, Board, LogicalLayout, Tab, TrackPointSpeedSettings};
+use crate::models::{MacroKey, MouseButtonSettings, Board, LogicalLayout, Tab, TrackPointSpeedSettings};
 use ku1255_core::flash::CheckedImage;
 use crate::paths;
 use crate::utils::{
@@ -44,7 +44,7 @@ pub fn ButtonInstall(
     trackpoint_speed_settings: Signal<TrackPointSpeedSettings>,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
     media_key_map: Signal<BTreeMap<u8, u16>>,
-    enable_middle_click: Signal<bool>,
+    mouse_buttons: Signal<MouseButtonSettings>,
     selected_board: ReadSignal<Board>,
     error_msg: Signal<Option<String>>,
     flash_job: Signal<Option<CheckedImage>>,
@@ -62,7 +62,7 @@ pub fn ButtonInstall(
                     trackpoint_speed_settings,
                     macro_key_map,
                     media_key_map,
-                    enable_middle_click,
+                    mouse_buttons,
                     selected_board,
                 ) {
                     Ok(image) => flash_job.set(Some(image)),
@@ -86,7 +86,7 @@ pub fn ButtonLoad(
     trackpoint_speed_settings: Signal<TrackPointSpeedSettings>,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
     media_key_map: Signal<BTreeMap<u8, u16>>,
-    enable_middle_click: Signal<bool>,
+    mouse_buttons: Signal<MouseButtonSettings>,
 ) -> Element {
     rsx! {
         button {
@@ -111,7 +111,7 @@ pub fn ButtonLoad(
                                     loaded_trackpoint_speed_settings,
                                     loaded_macro_key_map,
                                     loaded_media_key_map,
-                                    loaded_enable_middle_click,
+                                    loaded_mouse_buttons,
                                 ),
                             ) => {
                                 selected_board_name.set(loaded_board_name);
@@ -123,7 +123,7 @@ pub fn ButtonLoad(
                                 trackpoint_speed_settings.set(loaded_trackpoint_speed_settings);
                                 macro_key_map.set(loaded_macro_key_map);
                                 media_key_map.set(loaded_media_key_map);
-                                enable_middle_click.set(loaded_enable_middle_click);
+                                mouse_buttons.set(loaded_mouse_buttons);
                             }
                             Err(e) => eprintln!("Failed to load file: {}", e),
                         };
@@ -147,7 +147,7 @@ pub fn ButtonSave(
     trackpoint_speed_settings: ReadSignal<TrackPointSpeedSettings>,
     macro_key_map: ReadSignal<BTreeMap<u8, MacroKey>>,
     media_key_map: ReadSignal<BTreeMap<u8, u16>>,
-    enable_middle_click: ReadSignal<bool>,
+    mouse_buttons: ReadSignal<MouseButtonSettings>,
 ) -> Element {
     rsx! {
         button {
@@ -173,7 +173,7 @@ pub fn ButtonSave(
                             trackpoint_speed_settings(),
                             &macro_key_map(),
                             &media_key_map(),
-                            enable_middle_click(),
+                            mouse_buttons(),
                         );
                     }
                     None => println!("Cancel"),

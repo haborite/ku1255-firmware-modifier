@@ -98,7 +98,7 @@ The downloaded official installer, example configs and intermediate firmware fil
    ![Trackpoint Settings](https://github.com/haborite/ku1255-firmware-modifier/blob/main/docs/trackpoint-overview.png)
 
 8. **Other settings**
-   Other useful settings (e.g. Assign Fn-key functionality in addition to the original behavior of any selected key.)
+   Other useful settings (e.g. Assign Fn-key functionality in addition to the original behavior of any selected key, enable middle button click, disable left / right / middle button click.)
 
 9. **Load config**  
    Load a previously saved keymap from a `.json` file. The dialog opens in the `examples` folder of the data directory.

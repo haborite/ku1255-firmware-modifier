@@ -157,6 +157,23 @@ pub fn default_media_key_map() -> BTreeMap<u8, u16> {
 
 pub fn default_enable_middle_click() -> bool { false }
 
+/// Physical mouse-button behavior written into the firmware.
+#[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
+pub struct MouseButtonSettings {
+    /// Report the middle button as a normal click instead of ThinkPad preferred scrolling.
+    #[serde(default = "default_enable_middle_click")]
+    pub enable_middle_click: bool,
+    /// Never report the left button.
+    #[serde(default)]
+    pub disable_left_click: bool,
+    /// Never report the right button.
+    #[serde(default)]
+    pub disable_right_click: bool,
+    /// Never report the middle button, whether or not ThinkPad preferred scrolling is active.
+    #[serde(default)]
+    pub disable_middle_click: bool,
+}
+
 pub fn default_tp_accel_coeffs() -> TrackPointSpeedSettings {
     TrackPointSpeedSettings { coeffs: TP_ACCEL_COEFFS.iter().map(|row| row.to_vec()).collect() }
 }
@@ -178,8 +195,8 @@ pub struct Config {
     pub macro_key_map: BTreeMap<u8, MacroKey>, 
     #[serde(default = "default_media_key_map")]
     pub media_key_map: BTreeMap<u8, u16>,
-    #[serde(default = "default_enable_middle_click")]
-    pub enable_middle_click: bool,
+    #[serde(flatten)]
+    pub mouse_buttons: MouseButtonSettings,
 }
 
 

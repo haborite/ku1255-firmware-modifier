@@ -94,6 +94,7 @@
 8. **Others**  
    - **Fn / Media trigger**: 選択したキーに対して（本来の動作に加えて）Fnキーとしての機能も付与することが出来ます。
    - Force to disable Thinkpad preffered scrolling
+   - Disable left / right / middle button click: TrackPoint の左・右・中クリックボタンを無効化します。
 
 9. **Load config**  
    `.json` 形式の保存済みキーマップを読み込みます。

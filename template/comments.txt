@@ -2626,17 +2626,17 @@
 ;
 ; clear mouse_buttons.0 (left button)
 ; check tp_mouse_buttons.0 (tp left button)
-; If 0, set mouse_buttons.0 (left button)
+; If 0, set mouse_buttons.0 (left button) | BCLR to disable the left button (lclick_disable)
 ; clear mouse_buttons.1 (right button)
 ; check tp_mouse_buttons.1 (tp right button)
-; IF 0, set mouse_buttons.1 (right button)
+; IF 0, set mouse_buttons.1 (right button) | BCLR to disable the right button (rclick_disable)
 ;;; Check Auto-scroll flag (flag_Thinkpad_preferred_scrolling)
 ;;; [Middle-button 3] Write No operation to disable the auto-scrolling
 ;;; NOP                           ;;; Enable to modify middle button scrolling
 ;;; NOP                           ;;; Enable to modify middle button scrolling
 ; clear mouse_buttons.2 
 ; check tp_mouse_buttons.2 (tp middle button)
-; set mouse_buttons.2 (middle button)
+; set mouse_buttons.2 (middle button) | BCLR to disable the middle button (mclick_disable)
 ; Related to the auto-scrolling
 ;
 ; if 0x2d != 0x2c
@@ -2660,7 +2660,7 @@
 ;;; 0x2c.2 = 0  0x2c: mouse_buttons (0: left, 1: right, 2: middle)   
 ;;; NOP                           ;;; Enable to modify middle button scrolling
 ;             0x45: tp_mouse_buttons
-; Set 1 to the 3rd bit of the value of 0x45 (#0x04 = 0000100)
+; Set 1 to the 3rd bit of the value of 0x45 (#0x04 = 0000100) | #0x00 to disable the middle button (mclick_disable)
 ; 
 ; 
 ; 0x13.6 = 0
@@ -2668,7 +2668,7 @@
 
 ;
 ; 
-; Set 1 to the 3rd bit of the value of 0x45 (#0x04 = 0000100)
+; Set 1 to the 3rd bit of the value of 0x45 (#0x04 = 0000100) | #0x00 to disable the middle button (mclick_disable)
 ; 
 ; Set 0x13.6 (Some general flag)
 ; Check 0x78.2 What is this ?

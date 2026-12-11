@@ -3,7 +3,7 @@ use dioxus::prelude::{Signal, ReadSignal, Resource, ReadableExt};
 use std::borrow::Cow;
 use std::fs;
 use std::path::PathBuf;
-use crate::models::{Board, MacroKey, TrackPointSpeedSettings};
+use crate::models::{Board, MacroKey, MouseButtonSettings, TrackPointSpeedSettings};
 use crate::{paths, resources};
 
 use ku1255_core::template::render_template;
@@ -65,7 +65,7 @@ fn build_mod_fw(
     trackpoint_speed_settings: Signal<TrackPointSpeedSettings>,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
     media_key_map: Signal<BTreeMap<u8, u16>>,
-    enable_middle_click: Signal<bool>,
+    mouse_buttons: Signal<MouseButtonSettings>,
     selected_board: ReadSignal<Board>,
 ) -> Result<CheckedImage, String> {
 
@@ -100,7 +100,7 @@ fn build_mod_fw(
         &trackpoint_speed_settings(), 
         &macro_key_map(), 
         &media_key_map(), 
-        enable_middle_click(),
+        mouse_buttons(),
         &selected_board(),
     )
         .map_err(|e| format!("Failed to modify ASM: {}", e))?;
@@ -123,7 +123,7 @@ pub fn prepare_firmware(
     trackpoint_speed_settings: Signal<TrackPointSpeedSettings>,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
     media_key_map: Signal<BTreeMap<u8, u16>>,
-    enable_middle_click: Signal<bool>,
+    mouse_buttons: Signal<MouseButtonSettings>,
     selected_board: ReadSignal<Board>,
 ) -> Result<CheckedImage, String> {
     if let Some(msg) = validate_mod_key_position(id_layout_l0, id_layout_l1) {
@@ -138,7 +138,7 @@ pub fn prepare_firmware(
         trackpoint_speed_settings,
         macro_key_map,
         media_key_map,
-        enable_middle_click,
+        mouse_buttons,
         selected_board,
     )
     .map_err(|err| format!("Failed to build modified firmware: {}", err))
@@ -195,7 +195,7 @@ fn modify_asm(
     trackpoint_speed_settings: &TrackPointSpeedSettings,
     macro_key_map: &BTreeMap<u8, MacroKey>,
     media_key_map: &BTreeMap<u8, u16>,
-    enable_middle_click: bool,
+    mouse_buttons: MouseButtonSettings,
     selected_board: &Board,
 ) -> Result<String, String> {
 
@@ -264,8 +264,11 @@ fn modify_asm(
         s_values.insert(format!("media_{:02x}", trigger_key_id), format!("{:04x}", media_key_id));
     }
 
-    // Enable middle click
-    e_choices.insert("mclick".to_string(), if enable_middle_click {1} else {0});
+    // Mouse buttons
+    e_choices.insert("mclick".to_string(), if mouse_buttons.enable_middle_click {1} else {0});
+    e_choices.insert("lclick_disable".to_string(), if mouse_buttons.disable_left_click {1} else {0});
+    e_choices.insert("rclick_disable".to_string(), if mouse_buttons.disable_right_click {1} else {0});
+    e_choices.insert("mclick_disable".to_string(), if mouse_buttons.disable_middle_click {1} else {0});
 
     // Set keymask
     let mut kms: [u8; 16] = [0; 16];

@@ -33,7 +33,7 @@ use components::{
 
 use models::{
     Board, LogicalLayout, GeneralSeitting, MacroKey, 
-    default_fn_id, default_macro_key_map, default_media_key_map, default_enable_middle_click,
+    default_fn_id, default_macro_key_map, default_media_key_map, MouseButtonSettings,
     default_tp_accel_coeffs, default_single_mod_key_id
 };
 use utils::load_or_download_firmware;
@@ -133,7 +133,7 @@ pub fn MainWindow(
     let single_mod_key_id = use_signal(default_single_mod_key_id);
     let macro_key_map: Signal<BTreeMap<u8, MacroKey>> = use_signal(default_macro_key_map);
     let media_key_map: Signal<BTreeMap<u8, u16>> = use_signal(default_media_key_map);
-    let mut enable_middle_click: Signal<bool> = use_signal(default_enable_middle_click);
+    let mut mouse_buttons: Signal<MouseButtonSettings> = use_signal(MouseButtonSettings::default);
     let trackpoint_speed_settings: Signal<models::TrackPointSpeedSettings> = use_signal(default_tp_accel_coeffs);
 
     // UI switch
@@ -174,7 +174,7 @@ pub fn MainWindow(
                             trackpoint_speed_settings,
                             macro_key_map,
                             media_key_map,
-                            enable_middle_click,
+                            mouse_buttons,
                         }
                         ButtonSave {
                             selected_board,
@@ -186,7 +186,7 @@ pub fn MainWindow(
                             trackpoint_speed_settings,
                             macro_key_map,
                             media_key_map,
-                            enable_middle_click,
+                            mouse_buttons,
                         }
                         ButtonInstall {
                             id_layout_l0,
@@ -197,7 +197,7 @@ pub fn MainWindow(
                             trackpoint_speed_settings,
                             macro_key_map,
                             media_key_map,
-                            enable_middle_click,
+                            mouse_buttons,
                             selected_board,
                             error_msg,
                             flash_job,
@@ -320,9 +320,39 @@ pub fn MainWindow(
                                                 input {
                                                     r#type: "checkbox",
                                                     class: "justify-self-start",
-                                                    checked: enable_middle_click(),
+                                                    checked: mouse_buttons().enable_middle_click,
                                                     onchange: move |evt| {
-                                                        enable_middle_click.set(evt.checked());
+                                                        mouse_buttons.write().enable_middle_click = evt.checked();
+                                                    },
+                                                }
+
+                                                label { class: "text-lg", "● Disable left button click:" }
+                                                input {
+                                                    r#type: "checkbox",
+                                                    class: "justify-self-start",
+                                                    checked: mouse_buttons().disable_left_click,
+                                                    onchange: move |evt| {
+                                                        mouse_buttons.write().disable_left_click = evt.checked();
+                                                    },
+                                                }
+
+                                                label { class: "text-lg", "● Disable right button click:" }
+                                                input {
+                                                    r#type: "checkbox",
+                                                    class: "justify-self-start",
+                                                    checked: mouse_buttons().disable_right_click,
+                                                    onchange: move |evt| {
+                                                        mouse_buttons.write().disable_right_click = evt.checked();
+                                                    },
+                                                }
+
+                                                label { class: "text-lg", "● Disable middle button click:" }
+                                                input {
+                                                    r#type: "checkbox",
+                                                    class: "justify-self-start",
+                                                    checked: mouse_buttons().disable_middle_click,
+                                                    onchange: move |evt| {
+                                                        mouse_buttons.write().disable_middle_click = evt.checked();
                                                     },
                                                 }
                                             }

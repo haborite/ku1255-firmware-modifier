@@ -10517,8 +10517,8 @@
       "from": 2275
     },
     {
-      "op": "copy",
-      "from": 2276
+      "op": "insert",
+      "code": "    ${e/lclick_disable/BSET/BCLR}    0x2c.0               "
     },
     {
       "op": "copy",
@@ -10529,8 +10529,8 @@
       "from": 2278
     },
     {
-      "op": "copy",
-      "from": 2279
+      "op": "insert",
+      "code": "    ${e/rclick_disable/BSET/BCLR}    0x2c.1               "
     },
     {
       "op": "copy",
@@ -10557,8 +10557,8 @@
       "from": 2283
     },
     {
-      "op": "copy",
-      "from": 2284
+      "op": "insert",
+      "code": "    ${e/mclick_disable/BSET/BCLR}    0x2c.2               "
     },
     {
       "op": "copy",
@@ -10653,8 +10653,8 @@
       "from": 2306
     },
     {
-      "op": "copy",
-      "from": 2307
+      "op": "insert",
+      "code": "    AND          A,     #${e/mclick_disable/0x04/0x00}         "
     },
     {
       "op": "copy",
@@ -10685,8 +10685,8 @@
       "from": 2314
     },
     {
-      "op": "copy",
-      "from": 2315
+      "op": "insert",
+      "code": "    AND          A,     #${e/mclick_disable/0x04/0x00}         "
     },
     {
       "op": "copy",

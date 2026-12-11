@@ -73,3 +73,48 @@ fn default_template_assembles_like_python() {
     let bin = sn8::assemble(&mod_asm).unwrap();
     assert_eq!(sha256(&bin), FW_DEFAULT_BIN_SHA256);
 }
+
+#[test]
+fn disabling_mouse_buttons_changes_only_their_instructions() {
+    let Some(fw) = original_firmware() else {
+        return;
+    };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+
+    let org_asm = sn8::disassemble(&fw, &sn8::Chip::sn8f2288()).unwrap();
+    let fmt_asm = format::format_asm(&org_asm);
+    let tmp_asm =
+        diff::apply_diff(&fmt_asm, &read("template/diff.json"), &read("template/comments.txt")).unwrap();
+    let render = |choices: &[(&str, usize)]| {
+        let e: HashMap<String, usize> = choices.iter().map(|(k, v)| (k.to_string(), *v)).collect();
+        let asm = template::render_template(&tmp_asm, &HashMap::new(), &e).unwrap();
+        (sn8::assemble(&asm).unwrap(), asm)
+    };
+    let (default_bin, default_asm) = render(&[]);
+    let (bin, asm) =
+        render(&[("lclick_disable", 1), ("rclick_disable", 1), ("mclick_disable", 1)]);
+
+    // Same-size replacements only, so no address shifts:
+    // 3 button-set instructions + 2 middle-button masks of the preferred-scrolling path.
+    let changed = (0..bin.len() / 2)
+        .filter(|i| bin[2 * i..2 * i + 2] != default_bin[2 * i..2 * i + 2])
+        .count();
+    assert_eq!(changed, 5);
+
+    let count = |asm: &str, ins: &[&str]| {
+        asm.lines()
+            .map(|l| l.split(';').next().unwrap().split_whitespace().collect::<Vec<_>>())
+            .filter(|w| w == ins)
+            .count()
+    };
+    // `BSET 0x2c.N` (set mouse_buttons.N) becomes `BCLR 0x2c.N`.
+    for bit in ["0x2c.0", "0x2c.1", "0x2c.2"] {
+        assert_eq!(count(&default_asm, &["BSET", bit]), 1);
+        assert_eq!(count(&asm, &["BSET", bit]), 0);
+        assert_eq!(count(&asm, &["BCLR", bit]), count(&default_asm, &["BCLR", bit]) + 1);
+    }
+    // tp_mouse_buttons.2 is masked out when ThinkPad preferred scrolling is active.
+    let and04 = ["AND", "A,", "#0x04"];
+    assert_eq!(count(&asm, &and04), count(&default_asm, &and04) - 2);
+}
