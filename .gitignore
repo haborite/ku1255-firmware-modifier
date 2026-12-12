@@ -26,3 +26,4 @@ public/tailwind.css
 /sn8tool
 /firmware
 /.ci
+Cargo.lock
