@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use crate::models::GeneralSeitting;
@@ -9,13 +10,14 @@ pub fn MediaKeySetting(
     general_setting: Arc<GeneralSeitting>,
     media_key_map: Signal<BTreeMap<u8, u16>>,
 ) -> Element {
+    let language = use_ui_language()();
     let media_key_map_read = media_key_map.read();
     rsx! {
         div {
             class: "flex flex-col space-y-4",
             {
                 media_key_map_read.iter().map(|(trigger_key_id, media_key_id)| {
-                    let label = format!("Media {:02}", trigger_key_id - 212);
+                    let label = format!("{} {:02}", language.text("media.slot"), trigger_key_id - 212);
                     rsx!(
                         div {
                             class: "flex gap-4 px-4 py-2",
@@ -44,13 +46,14 @@ pub fn SelectMediaKeyID(
     media_key_id: u16,
     media_key_map: Signal<BTreeMap<u8, u16>>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx!{
         div {
             class: "min-w-[12rem]",
             select {
                 class: "w-full px-2 py-1 border border-gray-300 rounded text-gray-700 text-sm",
                 id: "options",
-                value: general_setting.avail_media_key_usage_names.get(&media_key_id).unwrap().clone(),
+                value: media_key_id,
                 onchange: move |evt| {
                     let new_media_key_id: u16 = evt.value().clone().parse().unwrap();
                     let mut media_key_map_mut = media_key_map.write();
@@ -64,7 +67,7 @@ pub fn SelectMediaKeyID(
                                 option {
                                     class: "text-gray-700",
                                     value: avail_media_key_id,
-                                    label: media_key_usage_name.clone(),
+                                    label: language.media_label(avail_media_key_id, media_key_usage_name).to_owned(),
                                     selected: avail_media_key_id == media_key_id,
                                 }
                             }

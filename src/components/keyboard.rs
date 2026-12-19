@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use std::sync::Arc;
 use std::collections::BTreeMap;
 use crate::models::{Board, GeneralSeitting, KeyLabel, LogicalLayout};
@@ -13,6 +14,7 @@ pub fn Keyboard(
     id_layout_l0: Signal<BTreeMap<u8, Option<u8>>>,
     id_layout_l1: Signal<BTreeMap<u8, Option<u8>>>,
 ) -> Element {
+    let language = use_ui_language()();
 
     let id_layout = { if layer_number == 0 { id_layout_l0 } else { id_layout_l1 } };
     let mut selected_address = use_signal(|| None as Option<u8>);
@@ -20,7 +22,7 @@ pub fn Keyboard(
     rsx! {
         div { class: "p-4 space-y-4",
             div { class: "text-xl font-bold",
-                {if layer_number == 0 { "Main Layer" } else { "2nd Layer" }}
+                {if layer_number == 0 { language.text("mapping.main_layer") } else { language.text("mapping.second_layer") }}
             }
             div { class: "space-y-1",
                 {
@@ -56,7 +58,10 @@ pub fn Keyboard(
                                             }
                                             _ => KeyLabel::new(),
                                         };
-                                        let key_default = key_label.default.clone();
+                                        let key_default = match id_opt.flatten() {
+                                            Some(id) => language.key_face(id, &key_label.default).to_owned(),
+                                            None => key_label.default.clone(),
+                                        };
                                         let key_shifted = key_label.shifted.clone();
                                         if let Some(kid) = id_opt {
                                             let border_color = match kid {

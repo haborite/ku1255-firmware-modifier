@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 use std::sync::Arc;
 use crate::models::{Board, GeneralSeitting, KeyLabel, LogicalLayout};
+use crate::ui_language::use_ui_language;
 use std::collections::BTreeMap;
 
 #[component]
@@ -33,11 +34,12 @@ pub fn SelectLogicalLayout(
     selected_logical_layout_name: Signal<String>,
     selected_logical_layout: Memo<LogicalLayout>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx!{
         select {
             style: format!("width: 250px;"),
             class: "bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500",
-            id: "board-select",
+            id: "keyboard-layout-select",
             value: selected_logical_layout_name,
             onmounted: move |_| {
                 selected_logical_layout_name.set(selected_logical_layout().layout_name)
@@ -46,7 +48,13 @@ pub fn SelectLogicalLayout(
                 selected_logical_layout_name.set(evt.value());
             },
             { general_setting.avail_logical_layouts.iter().map(|l|{
-                rsx!(option { value: l.layout_name.clone(), label: l.layout_label.clone() })
+                let label = match l.layout_name.as_str() {
+                    "US_English" => language.text("layout.us"),
+                    "UK_English" => language.text("layout.uk"),
+                    "JP_Japanese" => language.text("layout.jp"),
+                    _ => l.layout_label.as_str(),
+                };
+                rsx!(option { value: l.layout_name.clone(), label: label.to_owned() })
             })}
         }
     }
@@ -60,6 +68,7 @@ pub fn SelectFnID(
     fn_id: Signal<u8>,
     map_key_label: BTreeMap::<u8, KeyLabel>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx!{
         div { class: "min-w-[6rem]",
             select {
@@ -72,29 +81,7 @@ pub fn SelectFnID(
                 },
                 {
                     general_setting.avail_hid_usage_names.iter().map(|(key_id, usage_name)|{
-                        let (label, style) = match map_key_label.get(&key_id) {
-                            None => ("".to_string(), "text-gray-700".to_string()),
-                            Some(ks) => {
-                                if ks.default == "" {
-                                    (
-                                        format!("{{ {:02X}: {} }}", key_id, usage_name),
-                                        "text-gray-400".to_string()
-                                    )                                                
-                                } else { 
-                                    if ks.shifted == "" {
-                                        (
-                                            format!("{}", ks.default),
-                                            "text-gray-700".to_string()
-                                        )
-                                    } else {
-                                        (
-                                            format!("{} and {}", ks.default, ks.shifted),
-                                            "text-gray-700".to_string()
-                                        )
-                                    }
-                                }
-                            },
-                        };
+                        let (label, style) = language.key_option(*key_id, map_key_label.get(&*key_id), usage_name);
                         let selected_flag = if *key_id == fn_id() {true} else {false};
                         rsx!(
                             option {
@@ -118,6 +105,7 @@ pub fn SelectSingleModKeyID(
     single_mod_key_id: Signal<u8>,
     map_key_label: BTreeMap::<u8, KeyLabel>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx!{
         div { class: "min-w-[6rem]",
             select {
@@ -130,29 +118,7 @@ pub fn SelectSingleModKeyID(
                 },
                 {
                     general_setting.avail_hid_usage_names.iter().map(|(key_id, usage_name)|{
-                        let (label, style) = match map_key_label.get(&key_id) {
-                            None => ("".to_string(), "text-gray-700".to_string()),
-                            Some(ks) => {
-                                if ks.default == "" {
-                                    (
-                                        format!("{{ {:02X}: {} }}", key_id, usage_name),
-                                        "text-gray-400".to_string()
-                                    )                                                
-                                } else { 
-                                    if ks.shifted == "" {
-                                        (
-                                            format!("{}", ks.default),
-                                            "text-gray-700".to_string()
-                                        )
-                                    } else {
-                                        (
-                                            format!("{} and {}", ks.default, ks.shifted),
-                                            "text-gray-700".to_string()
-                                        )
-                                    }
-                                }
-                            },
-                        };
+                        let (label, style) = language.key_option(*key_id, map_key_label.get(&*key_id), usage_name);
                         let selected_flag = if *key_id == single_mod_key_id() {true} else {false};
                         rsx!(
                             option {

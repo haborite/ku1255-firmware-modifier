@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use std::collections::BTreeMap;
 use crate::models::{GeneralSeitting, KeyLabel};
 use std::rc::Rc;
@@ -13,6 +14,7 @@ pub fn Popup(
     id_layout_l1: Signal<BTreeMap<u8, Option<u8>>>,
     map_key_label: BTreeMap::<u8, KeyLabel>,
 ) -> Element {
+    let language = use_ui_language()();
 
     let mut id_layout = { if layer_number == 0 { id_layout_l0 } else { id_layout_l1 } };
 
@@ -38,7 +40,7 @@ pub fn Popup(
                             onmounted: move |cx| {input_ref.set(Some(cx.data()))},
                             class: "block mb-2 text-sm font-medium text-gray-700",
                             r#for: "options",
-                            "Select a key to be assigned for {key_address}: "
+                            {language.format("mapping.choose_key", &[("address", &key_address.to_string())])}
                         }
                         select {
                             class: "w-full p-2 border border-gray-300 rounded mb-4 text-gray-700",
@@ -56,29 +58,7 @@ pub fn Popup(
                             },
                             {
                                 general_setting.avail_hid_usage_names.iter().map(|(key_id, usage_name)|{
-                                    let (label, style) = match map_key_label.get(&key_id) {
-                                        None => ("".to_string(), "text-gray-700".to_string()),
-                                        Some(ks) => {
-                                            if ks.default == "" {
-                                                (
-                                                    format!("{{ {:02X}: {} }}", key_id, usage_name),
-                                                    "text-gray-400".to_string()
-                                                )                                                
-                                            } else { 
-                                                if ks.shifted == "" {
-                                                    (
-                                                        format!("{}", ks.default),
-                                                        "text-gray-700".to_string()
-                                                    )
-                                                } else {
-                                                    (
-                                                        format!("{} and {}", ks.default, ks.shifted),
-                                                        "text-gray-700".to_string()
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    };
+                                    let (label, style) = language.key_option(*key_id, map_key_label.get(&*key_id), usage_name);
                                     let selected_flag = if Some(*key_id) == selected_id {true} else {false};
                                     rsx!(
                                         option {
@@ -97,7 +77,7 @@ pub fn Popup(
                             onclick: move |_evt| {
                                 selected_address.set(None);
                             },
-                            "Cancel"
+                            {language.text("common.cancel")}
                         }
                     }
                 }
