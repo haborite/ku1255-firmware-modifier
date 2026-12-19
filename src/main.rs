@@ -3,9 +3,12 @@ use std::collections::BTreeMap;
 
 mod components;
 mod models;
+#[cfg(windows)]
+mod native_menu;
 mod paths;
 mod resources;
 mod utils;
+mod ui_language;
 
 use dioxus::prelude::*;
 use components::{
@@ -37,32 +40,39 @@ use models::{
     default_tp_accel_coeffs, default_single_mod_key_id
 };
 use utils::load_or_download_firmware;
+use ui_language::{UiLanguage, use_ui_language};
 
 // Stylesheets are embedded (not `asset!()`) so the Windows exe runs on its own,
 // without an `assets` folder next to it.
 const MAIN_CSS: &str = include_str!("../public/styling/main.css");
 const TAILWIND_CSS: &str = include_str!("../public/tailwind.css");
 
-// Window icon on Linux. Windows reads it from the exe resource embedded by
-// `dx bundle` and macOS from the .app bundle.
+// Windows reads its icon from the bundle resource.
 #[cfg(target_os = "linux")]
 const WINDOW_ICON: &[u8] = include_bytes!("../icons/256x256.png");
 
 
 fn main() {
-    let cfg = dioxus::desktop::Config::new();
+    let language = UiLanguage::load(&paths::data_dir());
+    let cfg = dioxus::desktop::Config::new().with_window(
+        dioxus::desktop::tao::window::WindowBuilder::new()
+            .with_title(language.text("window.title")),
+    );
     #[cfg(target_os = "linux")]
     let cfg = cfg.with_icon(
         dioxus::desktop::icon_from_memory(WINDOW_ICON).expect("bundled icon must be valid"),
     );
-    // tao only sets the small (title bar) icon; the taskbar shows the big one.
-    // 32512 (IDI_APPLICATION) is the id `dx bundle` gives the exe icon.
     #[cfg(target_os = "windows")]
-    let cfg = cfg.with_on_window(|window, _| {
-        use dioxus::desktop::tao::platform::windows::{IconExtWindows, WindowExtWindows};
-        use dioxus::desktop::tao::window::Icon;
-        window.set_taskbar_icon(Icon::from_resource(32512, None).ok());
-    });
+    let cfg = {
+        let menus = native_menu::NativeMenu::new();
+        menus.set_language(language);
+        cfg.with_menu(menus.menu.clone()).with_on_window(move |window, dom| {
+            use dioxus::desktop::tao::platform::windows::{IconExtWindows, WindowExtWindows};
+            use dioxus::desktop::tao::window::Icon;
+            window.set_taskbar_icon(Icon::from_resource(32512, None).ok());
+            dom.provide_root_context(menus.clone());
+        })
+    };
     // Keep the WebView2 profile in the data directory rather than next to the
     // exe, so the exe also runs from read-only folders when `data` is absent.
     #[cfg(target_os = "windows")]
@@ -72,6 +82,16 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    let language = use_context_provider(|| Signal::new(UiLanguage::load(&paths::data_dir())));
+    let window = dioxus::desktop::use_window();
+    #[cfg(windows)]
+    let menus = use_context::<native_menu::NativeMenu>();
+    use_effect(move || {
+        let selected = language();
+        window.set_title(selected.text("window.title"));
+        #[cfg(windows)]
+        menus.set_language(selected);
+    });
 
     let general_setting = GeneralSeitting::load_embedded().expect("bundled settings must be valid");
 
@@ -91,6 +111,37 @@ fn App() -> Element {
     }
 }
 
+#[cfg(test)]
+mod interface_tests {
+    use super::*;
+
+    #[component]
+    fn InterfacePreview(language: UiLanguage) -> Element {
+        use_context_provider(|| Signal::new(language));
+        let general_setting = GeneralSeitting::load_embedded().unwrap();
+        let firmware_future = use_resource(|| async { Vec::<u8>::new() });
+        let flash_job = use_signal(|| None);
+        rsx! {
+            MainWindow { general_setting, firmware_future }
+            FlashDialog { flash_job }
+        }
+    }
+
+    #[test]
+    fn renders_main_window_and_flashing_dialog_in_both_languages() {
+        for (language, expected) in [
+            (UiLanguage::from_code("en"), ["Language / 语言", "Key mapping", "Install firmware", "Make sure that the keyboard is plugged in."]),
+            (UiLanguage::from_code("zh-CN"), ["Language / 语言", "键位映射", "安装固件", "请确认键盘已连接。"]),
+        ] {
+            let mut dom = VirtualDom::new_with_props(InterfacePreview, InterfacePreviewProps { language });
+            let mutations = format!("{:?}", dom.rebuild_to_vec().edits);
+            for label in expected {
+                assert!(mutations.contains(label), "Missing {label} for {language:?}");
+            }
+        }
+    }
+}
+
 #[component]
 pub fn MainWindow(
     general_setting: GeneralSeitting,
@@ -100,8 +151,12 @@ pub fn MainWindow(
     // General setting 
     let general_setting = Arc::new(general_setting);
 
+    let mut ui_language = use_ui_language();
+    let language = ui_language();
+    let language_label = language.text("language.selector");
+
     // Error message
-    let error_msg: Signal<Option<String>> = use_signal(|| None);
+    let mut error_msg: Signal<Option<String>> = use_signal(|| None);
 
     // Firmware ready to be flashed (shows the install dialog)
     let flash_job: Signal<Option<ku1255_core::flash::CheckedImage>> = use_signal(|| None);
@@ -156,13 +211,34 @@ pub fn MainWindow(
 
                     // Left side bar
                     div { class: "w-min bg-gray-900 p-4 rounded shadow flex flex-col gap-4",
+                        div { class: "relative min-w-[9rem]",
+                            select {
+                                id: "interface-language",
+                                class: "w-full cursor-pointer appearance-none rounded border border-white bg-gray-800 px-3 pb-2 pr-8 pt-6 text-sm font-medium text-white hover:bg-gray-700 focus:ring-2 focus:ring-sky-300",
+                                value: language.code(),
+                                onchange: move |event| {
+                                    let selected = UiLanguage::from_code(&event.value());
+                                    ui_language.set(selected);
+                                    if let Err(error) = selected.save(&paths::data_dir()) {
+                                        error_msg.set(Some(format!("Failed to save interface language: {error}")));
+                                    }
+                                },
+                                for available in UiLanguage::available() {
+                                    option { key: "{available.code()}", value: available.code(), {available.name()} }
+                                }
+                            }
+                            label { class: "absolute left-3 top-1.5 cursor-pointer text-xs text-gray-300",
+                                r#for: "interface-language", {language_label}
+                            }
+                            span { class: "pointer-events-none absolute bottom-2 right-3 text-gray-200", aria_hidden: "true", "▾" }
+                        }
                         hr {}
-                        ButtonTab { tabname: "⌨ Key mapping", tabkind: models::Tab::Keyboard, current_tab },
-                        ButtonTab { tabname: "⚙ Macro keys", tabkind: models::Tab::MacroKey, current_tab },
-                        ButtonTab { tabname: "⚙ Media keys", tabkind: models::Tab::MediaKey, current_tab },
-                        ButtonTab { tabname: "⚙ Trackpoint", tabkind: models::Tab::Trackpoint, current_tab },
+                        ButtonTab { tabname: language.text("tab.key_mapping").to_owned(), tabkind: models::Tab::Keyboard, current_tab },
+                        ButtonTab { tabname: language.text("tab.macros").to_owned(), tabkind: models::Tab::MacroKey, current_tab },
+                        ButtonTab { tabname: language.text("tab.media").to_owned(), tabkind: models::Tab::MediaKey, current_tab },
+                        ButtonTab { tabname: language.text("tab.trackpoint").to_owned(), tabkind: models::Tab::Trackpoint, current_tab },
                         // ButtonTab { tabname: "⚙ Key matrix", tabkind: models::Tab::KeyMatrix, current_tab }
-                        ButtonTab { tabname: "⚙ Other settings", tabkind: models::Tab::Others, current_tab }
+                        ButtonTab { tabname: language.text("tab.other").to_owned(), tabkind: models::Tab::Others, current_tab }
                         hr {}
                         ButtonLoad {
                             selected_board_name,
@@ -210,7 +286,7 @@ pub fn MainWindow(
                         // Board and Language select bar
                         div { class: "w-full bg-gray-900 p-4 rounded shadow flex flex-wrap items-end gap-4",
                             div { class: "flex flex-wrap items-center gap-4",
-                                label { class: "text-gray-200", "Keyboard:" }
+                                label { class: "text-gray-200", {language.text("layout.keyboard")} }
                                 SelectBoard {
                                     general_setting: general_setting.clone(),
                                     selected_board_name,
@@ -218,7 +294,7 @@ pub fn MainWindow(
                                     selected_board,
                                 }
                                 div { class: "w-4" }
-                                label { class: "text-gray-200", "Language:" }
+                                label { class: "text-gray-200", {language.text("layout.selector")} }
                                 SelectLogicalLayout {
                                     general_setting: general_setting.clone(),
                                     selected_logical_layout_name,
@@ -291,7 +367,7 @@ pub fn MainWindow(
                                                         tp_data: trackpoint_speed_settings,
                                                     }
                                                     label { class: "text-s text-gray-100 items-right",
-                                                        "\"Speed 5\" will be used if the driver is not installed in OS (e.g. macOS)"
+                                                        {language.text("trackpoint.driver_hint")}
                                                     }
                                                 }
                                             }
@@ -302,21 +378,21 @@ pub fn MainWindow(
                                     models::Tab::Others => {
                                         rsx! {
                                             div { class: "grid grid-cols-[max-content,max-content] gap-x-6 gap-y-3 items-center",
-                                                label { class: "text-lg", "● Fn / Media trigger:" }
+                                                label { class: "text-lg", {language.text("other.fn_trigger")} }
                                                 SelectFnID {
                                                     general_setting: general_setting.clone(),
                                                     fn_id,
                                                     map_key_label: selected_logical_layout().map_key_label.clone(),
                                                 }
 
-                                                label { class: "text-lg", "● Single 'Mod' key behavior:" }
+                                                label { class: "text-lg", {language.text("other.mod_tap")} }
                                                 SelectSingleModKeyID {
                                                     general_setting: general_setting.clone(),
                                                     single_mod_key_id,
                                                     map_key_label: selected_logical_layout().map_key_label.clone(),
                                                 }
 
-                                                label { class: "text-lg", "● Force to disable Thinkpad preferred scrolling:" }
+                                                label { class: "text-lg", {language.text("other.disable_preferred_scrolling")} }
                                                 input {
                                                     r#type: "checkbox",
                                                     class: "justify-self-start",
@@ -326,7 +402,7 @@ pub fn MainWindow(
                                                     },
                                                 }
 
-                                                label { class: "text-lg", "● Disable left button click:" }
+                                                label { class: "text-lg", {language.text("other.disable_left_click")} }
                                                 input {
                                                     r#type: "checkbox",
                                                     class: "justify-self-start",
@@ -336,7 +412,7 @@ pub fn MainWindow(
                                                     },
                                                 }
 
-                                                label { class: "text-lg", "● Disable right button click:" }
+                                                label { class: "text-lg", {language.text("other.disable_right_click")} }
                                                 input {
                                                     r#type: "checkbox",
                                                     class: "justify-self-start",
@@ -346,7 +422,7 @@ pub fn MainWindow(
                                                     },
                                                 }
 
-                                                label { class: "text-lg", "● Disable middle button click:" }
+                                                label { class: "text-lg", {language.text("other.disable_middle_click")} }
                                                 input {
                                                     r#type: "checkbox",
                                                     class: "justify-self-start",

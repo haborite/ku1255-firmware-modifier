@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use std::collections::BTreeMap;
 use rfd::FileDialog;
 use crate::models::{MacroKey, MouseButtonSettings, Board, LogicalLayout, Tab, TrackPointSpeedSettings};
@@ -23,12 +24,13 @@ pub fn ButtonCopyLayer(
     id_layout_l0: Signal<BTreeMap<u8, Option<u8>>>,
     id_layout_l1: Signal<BTreeMap<u8, Option<u8>>>,    
 ) -> Element {
+    let language = use_ui_language()();
     rsx! {
         div { class: "relative inline-flex",
             button {
                 class: "px-4 py-2 bg-gray-500 text-white rounded shadow hover:bg-gray-600",
                 onclick: move |_| { id_layout_l1.set(id_layout_l0().clone()) },
-                "Copy layer from Main to 2nd"
+                {language.text("mapping.copy_to_second")}
             }
         }
     }
@@ -49,6 +51,7 @@ pub fn ButtonInstall(
     error_msg: Signal<Option<String>>,
     flash_job: Signal<Option<CheckedImage>>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx! {
         button {
             class: "px-4 py-2 bg-indigo-900 text-white rounded shadow hover:bg-indigo-600 border border-white",
@@ -69,7 +72,7 @@ pub fn ButtonInstall(
                     Err(msg) => error_msg.set(Some(msg)),
                 }
             },
-            "Install firmware"
+            {language.text("flash.title")}
         }
     }
 }
@@ -88,14 +91,15 @@ pub fn ButtonLoad(
     media_key_map: Signal<BTreeMap<u8, u16>>,
     mouse_buttons: Signal<MouseButtonSettings>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx! {
         button {
             class: "px-4 py-2 bg-gray-800 text-white rounded shadow hover:bg-gray-700 border border-white",
             onclick: move |_| {
                 let file = FileDialog::new()
-                    .add_filter("Config files", &["json"])
+                    .add_filter(language.text("files.config_filter"), &["json"])
                     .set_directory(examples_dir())
-                    .set_title("Select key-remapping file")
+                    .set_title(language.text("files.open_title"))
                     .pick_file();
                 match file {
                     Some(path) => {
@@ -131,7 +135,7 @@ pub fn ButtonLoad(
                     None => println!("file not selected"),
                 }
             },
-            "Load config"
+            {language.text("files.load")}
         }
     }
 }
@@ -149,15 +153,16 @@ pub fn ButtonSave(
     media_key_map: ReadSignal<BTreeMap<u8, u16>>,
     mouse_buttons: ReadSignal<MouseButtonSettings>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx! {
         button {
             class: "px-4 py-2 bg-gray-800 text-white rounded shadow hover:bg-gray-700 border border-white",
             onclick: move |_| {
                 let save_path = FileDialog::new()
-                    .add_filter("JSON files", &["json"])
+                    .add_filter(language.text("files.json_filter"), &["json"])
                     .set_directory(examples_dir())
                     .set_file_name("config.json")
-                    .set_title("Set config filepath")
+                    .set_title(language.text("files.save_title"))
                     .save_file();
                 match save_path {
                     Some(path) => {
@@ -179,7 +184,7 @@ pub fn ButtonSave(
                     None => println!("Cancel"),
                 }
             },
-            "Save config"
+            {language.text("files.save")}
         }
     }
 }

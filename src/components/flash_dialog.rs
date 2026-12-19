@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use futures_util::StreamExt;
 use ku1255_core::flash::{self, CheckedImage, Event};
 use crate::utils::{custom_diff_path, HidTransport};
@@ -18,6 +19,7 @@ enum Update {
 
 #[component]
 pub fn FlashDialog(flash_job: Signal<Option<CheckedImage>>) -> Element {
+    let language = use_ui_language()();
     let mut state = use_signal(|| FlashState::Ready);
     let mut log: Signal<Vec<String>> = use_signal(|| {
         let mut lines = vec!["✓ Firmware safety check PASSED.".to_string()];
@@ -66,29 +68,39 @@ pub fn FlashDialog(flash_job: Signal<Option<CheckedImage>>) -> Element {
     let (sent, last) = progress();
     let percent = sent * 100 / last;
     let (banner_class, banner) = match state() {
-        FlashState::Ready => ("text-slate-100", "Make sure that the keyboard is plugged in.".to_string()),
-        FlashState::Running => ("text-yellow-300", "IN PROGRESS. DO NOT unplug the keyboard.".to_string()),
+        FlashState::Ready => ("text-slate-100", language.text("flash.ready")),
+        FlashState::Running => ("text-yellow-300", language.text("flash.running")),
         FlashState::Succeeded => (
             "text-green-400",
-            "✓ Flashing finished. Unplug and reconnect the keyboard.".to_string(),
+            language.text("flash.finished"),
         ),
         FlashState::Failed(_) => (
             "text-red-400",
-            "✖ Flashing failed. You can retry, or restore with the official Lenovo installer.".to_string(),
+            language.text("flash.failed"),
         ),
     };
     let running = state() == FlashState::Running;
+    let start_label = if matches!(state(), FlashState::Failed(_)) {
+        language.text("common.retry")
+    } else {
+        language.text("common.start")
+    };
+    let close_label = if matches!(state(), FlashState::Succeeded) {
+        language.text("common.finish")
+    } else {
+        language.text("common.cancel")
+    };
 
     rsx! {
         div { class: "fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50",
-            div { class: "bg-gray-900 text-slate-100 p-6 rounded-xl shadow-lg w-[36rem] flex flex-col gap-3",
-                strong { class: "text-lg", "Install firmware" }
+            div { class: "bg-gray-900 text-slate-100 p-6 rounded-xl shadow-lg w-[36rem] max-w-full flex flex-col gap-3",
+                strong { class: "text-lg", {language.text("flash.title")} }
                 p { class: "font-bold {banner_class}", "{banner}" }
                 div { class: "w-full h-3 bg-gray-700 rounded",
                     div { class: "h-3 bg-indigo-500 rounded", style: "width: {percent}%" }
                 }
-                pre { class: "bg-black text-xs p-2 h-48 overflow-y-auto whitespace-pre-wrap rounded",
-                    { log().join("\n") }
+                pre { class: "bg-black text-xs p-2 h-48 overflow-y-auto whitespace-pre-wrap break-words rounded",
+                    { log.read().iter().map(|line| language.diagnostic(line)).collect::<Vec<_>>().join("\n") }
                 }
                 div { class: "flex justify-end gap-2",
                     if !matches!(state(), FlashState::Succeeded) {
@@ -96,14 +108,14 @@ pub fn FlashDialog(flash_job: Signal<Option<CheckedImage>>) -> Element {
                             class: "px-4 py-2 bg-indigo-900 text-white rounded shadow hover:bg-indigo-600 border border-white disabled:opacity-50",
                             disabled: running,
                             onclick: start,
-                            if matches!(state(), FlashState::Failed(_)) { "Retry" } else { "Start" }
+                            { start_label }
                         }
                     }
                     button {
                         class: "px-4 py-2 bg-gray-800 text-white rounded shadow hover:bg-gray-700 border border-white disabled:opacity-50",
                         disabled: running,
                         onclick: move |_| flash_job.set(None),
-                        if matches!(state(), FlashState::Succeeded) { "Finish" } else { "Cancel" }
+                        { close_label }
                     }
                 }
             }

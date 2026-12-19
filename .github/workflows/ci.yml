@@ -135,9 +135,12 @@ jobs:
           Copy-Item LICENSE (Join-Path $stage LICENSE.txt)
           # Compress-Archive drops empty folders, so `data` holds a note.
           $data = New-Item -ItemType Directory -Force (Join-Path $stage data)
+          $locales = New-Item -ItemType Directory -Force (Join-Path $data locales)
+          Copy-Item -Path 'locales/*.json' -Destination $locales
           Set-Content -Encoding utf8 (Join-Path $data README.txt) @(
             "The app keeps its files (downloaded official installer, example configs,"
             "intermediate firmware and the WebView2 profile) in this folder."
+            "Add a language JSON file to data/locales and restart to enable it."
             "Delete this folder to store them in %LOCALAPPDATA%\ku1255-firmware-modifier instead."
           )
           Compress-Archive -Path "$stage/*" -DestinationPath "dist/ku1255-firmware-modifier_${version}_x64-portable.zip"
@@ -165,7 +168,6 @@ jobs:
 
       # Runs after dx, which generates public/tailwind.css needed by asset!().
       - name: Test app
-        if: runner.os == 'Linux'
         run: cargo test --locked -p ku1255-firmware-modifier
 
       - uses: actions/upload-artifact@v4
