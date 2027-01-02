@@ -1,5 +1,6 @@
 use crate::models::TrackPointSpeedSettings;
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 
 const COLORS: [&str; 9] = [
     "#5E81AC", // 1
@@ -15,6 +16,7 @@ const COLORS: [&str; 9] = [
 
 #[component]
 pub fn TrackPointSpeedChart(tp_data: Signal<TrackPointSpeedSettings>) -> Element {
+    let language = use_ui_language()();
     const WIDTH: f32 = 600.0;
     const HEIGHT: f32 = 480.0;
 
@@ -163,7 +165,7 @@ pub fn TrackPointSpeedChart(tp_data: Signal<TrackPointSpeedSettings>) -> Element
                     text_anchor: "middle",
                     font_size: "16",
                     fill: "#e4e4e7",
-                    "Tilt amount"
+                    {language.text("trackpoint.tilt_amount")}
                 }
                 text {
                     x: 20,
@@ -172,7 +174,7 @@ pub fn TrackPointSpeedChart(tp_data: Signal<TrackPointSpeedSettings>) -> Element
                     text_anchor: "middle",
                     font_size: "16",
                     fill: "#e4e4e7",
-                    "Cursor speed"
+                    {language.text("trackpoint.cursor_speed")}
                 }
 
                 for i in 0..9 {
@@ -206,7 +208,7 @@ pub fn TrackPointSpeedChart(tp_data: Signal<TrackPointSpeedSettings>) -> Element
                                 font_size: "14",
                                 fill: "#d4d4d8",
                                 font_weight: "400",
-                                "Speed {i + 1}"
+                                {format!("{} {}", language.text("trackpoint.speed"), i + 1)}
                             }
                         }
                     }
@@ -220,10 +222,11 @@ pub fn TrackPointSpeedChart(tp_data: Signal<TrackPointSpeedSettings>) -> Element
 pub fn TrackPointSpeedTableEditor(
     tp_data: Signal<TrackPointSpeedSettings>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx! {
         div {
             class: "mb-3 text-lg font-semibold text-gray-300",
-            "Manual settings"
+            {language.text("trackpoint.manual")}
         }
 
         div { class: "min-h-0 max-h-[600px] overflow-y-auto border border-gray-100",
@@ -235,14 +238,14 @@ pub fn TrackPointSpeedTableEditor(
 
                         th {
                             class: "sticky left-0 top-0 z-30 bg-gray-800 px-3 py-2 text-center",
-                            "Tilt"
+                            {language.text("trackpoint.tilt")}
                         }
 
                         for speed_idx in 0..9 {
                             th {
                                 key: "speed-header-{speed_idx}",
                                 class: "sticky top-0 z-20 bg-gray-800 px-3 py-2 text-center",
-                                "Speed {speed_idx + 1}"
+                                {format!("{} {}", language.text("trackpoint.speed"), speed_idx + 1)}
                             }
                         }
                     }
@@ -524,6 +527,7 @@ pub fn TrackPointSpeedPresetButtons(
     tp_data: Signal<TrackPointSpeedSettings>,
     default_coeffs: Vec<Vec<i8>>,
 ) -> Element {
+    let language = use_ui_language()();
 
 
 
@@ -533,7 +537,7 @@ pub fn TrackPointSpeedPresetButtons(
         
         div {
             class: "mb-3 text-lg font-semibold text-gray-300",
-            "Easy settings"
+            {language.text("trackpoint.easy")}
         }
 
         div {
@@ -544,31 +548,31 @@ pub fn TrackPointSpeedPresetButtons(
                 onclick: move |_| {
                     tp_data.write().coeffs = default_coeffs.clone();
                 },
-                "Set to default"
+                {language.text("trackpoint.reset")}
             }
 
             button {
                 class: "{button_class}",
                 onclick: move |_| apply_preset(tp_data, PRESET_1),
-                "Preset 1"
+                {language.text("trackpoint.preset_1")}
             }
 
             button {
                 class: "{button_class}",
                 onclick: move |_| apply_preset(tp_data, PRESET_2),
-                "Preset 2"
+                {language.text("trackpoint.preset_2")}
             }
 
             button {
                 class: "{button_class}",
                 onclick: move |_| apply_preset(tp_data, PRESET_3),
-                "Preset 3"
+                {language.text("trackpoint.preset_3")}
             }
 
             button {
                 class: "{button_class}",
                 onclick: move |_| apply_preset(tp_data, PRESET_4),
-                "Preset 4"
+                {language.text("trackpoint.preset_4")}
             }
         }
         div {
@@ -578,7 +582,7 @@ pub fn TrackPointSpeedPresetButtons(
                 xmlns: "http://www.w3.org/2000/svg",
                 line { x1: "0", y1: "25", x2: "280", y2: "25", stroke: "#f3f4f6", stroke_width: "2" },
                 polygon { points: "280,20 290,25 280,30", fill: "#f3f4f6" },
-                text { x: "300", y: "30", font_size: "16", font_family: "Arial", fill: "#f3f4f6", "faster" }
+                text { x: "300", y: "30", font_size: "16", font_family: "Arial", fill: "#f3f4f6", {language.text("trackpoint.faster")} }
             }
         }
     }

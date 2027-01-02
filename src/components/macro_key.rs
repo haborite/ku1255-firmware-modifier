@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use crate::ui_language::use_ui_language;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use crate::models::{GeneralSeitting, MacroKey, KeyLabel};
@@ -13,14 +14,15 @@ pub fn MacroKeySetting(
     map_key_label: BTreeMap<u8, KeyLabel>,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
 ) -> Element {
+    let language = use_ui_language()();
     let macro_key_map_read = macro_key_map.read();
     let (macro_key_map_read_01_12, macro_key_map_read_13_24) = macro_key_map_read.iter()
         .partition::<BTreeMap<_, _>, _>(|(tid, _)| *tid < &244);
     rsx! {
         div { class: "flex gap-12 px-4 divide-x divide-gray-200",
-            div { class: "flex flex-col space-y-2",
+            div { class: "flex min-w-0 flex-1 flex-col space-y-2",
                 { macro_key_map_read_01_12.keys().map(|&trigger_id| {
-                    let label = format!("Macro {:02}", trigger_id - 231);
+                    let label = format!("{} {:02}", language.text("macro.slot"), trigger_id - 231);
                     rsx!(
                         div { class: "flex gap-4 py-2",
                             span { class: "text-right whitespace-nowrap", {label} },
@@ -38,9 +40,9 @@ pub fn MacroKeySetting(
                     )
                 })}
             }
-            div { class: "flex flex-col space-y-2 pl-8",
+            div { class: "flex min-w-0 flex-1 flex-col space-y-2 pl-8",
                 { macro_key_map_read_13_24.keys().map(|&trigger_id| {
-                    let label = format!("Macro {:02}", trigger_id - 231);
+                    let label = format!("{} {:02}", language.text("macro.slot"), trigger_id - 231);
                     rsx!(
                         div { class: "flex gap-4 py-2",
                             span { class: "text-right whitespace-nowrap", {label} },
@@ -70,9 +72,10 @@ pub fn SelectMacroKeyID(
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
     trigger_id: u8,
 ) -> Element {
+    let language = use_ui_language()();
     rsx!{
         div {
-            class: "min-w-[12 rem]",
+            class: "w-40 shrink-0",
             select {
                 class: "w-full px-2 py-1 border border-gray-300 rounded text-gray-700 text-sm",
                 id: "options",
@@ -87,20 +90,7 @@ pub fn SelectMacroKeyID(
                         .iter()
                         .filter(|&(&kid, ref _name)| {kid < 213})
                         .map(|(&kid, name)| {
-                            let (label, class) = match map_key_label.get(&kid) {
-                                Some(ks) if !ks.default.is_empty() => {
-                                    let label = if ks.shifted.is_empty() {
-                                        ks.default.clone()
-                                    } else {
-                                        format!("{} and {}", ks.default, ks.shifted)
-                                    };
-                                    (label, "text-gray-700")
-                                }
-                                _ => (
-                                    format!("{{ {:02X}: {} }}", kid, name),
-                                    "text-gray-400",
-                                ),
-                            };
+                            let (label, class) = language.key_option(kid, map_key_label.get(&kid), name);
 
                             rsx! {
                                 option {
@@ -123,8 +113,9 @@ pub fn MacroKeyItem(
     trigger_id: u8,
     macro_key_map: Signal<BTreeMap<u8, MacroKey>>,
 ) -> Element {
+    let language = use_ui_language()();
     rsx! (
-        div { class: "flex gap-3 text-sm",
+        div { class: "flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1 text-sm",
             div {
                 div { class: "flex items-center gap-1",
                     input {
@@ -135,7 +126,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().left_ctrl = evt.checked();
                         },
                     }
-                    span { "LCtrl" }
+                    span { {language.text("key.left_ctrl")} }
                 }
                 div { class: "flex items-center gap-1",
                     input {
@@ -146,7 +137,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().right_ctrl = evt.checked();
                         },
                     }
-                    span { "RCtrl" }
+                    span { {language.text("key.right_ctrl")} }
                 }
             }
             div {
@@ -159,7 +150,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().left_shift = evt.checked();
                         },
                     }
-                    span { "LShift" }
+                    span { {language.text("key.left_shift")} }
                 }
                 div { class: "flex items-center gap-1",
                     input {
@@ -170,7 +161,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().right_shift = evt.checked();
                         },
                     }
-                    span { "RShift" }
+                    span { {language.text("key.right_shift")} }
                 }
             }
             div {
@@ -183,7 +174,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().left_alt = evt.checked();
                         },
                     }
-                    span { "LAlt" }
+                    span { {language.text("key.left_alt")} }
                 }
                 div { class: "flex items-center gap-1",
                     input {
@@ -194,7 +185,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().right_alt = evt.checked();
                         },
                     }
-                    span { "RAlt" }
+                    span { {language.text("key.right_alt")} }
                 }
             }
             div {
@@ -207,7 +198,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().left_gui = evt.checked();
                         },
                     }
-                    span { "LWin" }
+                    span { {language.text("key.left_win")} }
                 }
                 div { class: "flex items-center gap-1",
                     input {
@@ -218,7 +209,7 @@ pub fn MacroKeyItem(
                             macro_key_map_mut.get_mut(&trigger_id).unwrap().right_gui = evt.checked();
                         },
                     }
-                    span { "RWin" }
+                    span { {language.text("key.right_win")} }
                 }
             }
         }
