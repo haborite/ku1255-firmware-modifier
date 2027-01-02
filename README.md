@@ -1,4 +1,4 @@
-[English](README.md) | [日本語](docs/README-ja.md) | [简体中文](docs/README-zh.md) |
+[English](README.md) | [日本語](docs/README-ja.md) | [简体中文](docs/README-zh.md) | [繁體中文](docs/README-zh-TW.md) |
 
 # KU-1255 Firmware Modifier
 
