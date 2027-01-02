@@ -148,6 +148,7 @@ pub fn ButtonSave(
     macro_key_map: ReadSignal<BTreeMap<u8, MacroKey>>,
     media_key_map: ReadSignal<BTreeMap<u8, u16>>,
     mouse_buttons: ReadSignal<MouseButtonSettings>,
+    error_msg: Signal<Option<String>>,
 ) -> Element {
     rsx! {
         button {
@@ -161,8 +162,7 @@ pub fn ButtonSave(
                     .save_file();
                 match save_path {
                     Some(path) => {
-                        println!("Config file has been saved to: {}", path.display());
-                        let _ = save_config(
+                        match save_config(
                             &path,
                             &selected_board().board_name,
                             &selected_logical_layout().layout_name,
@@ -174,7 +174,12 @@ pub fn ButtonSave(
                             &macro_key_map(),
                             &media_key_map(),
                             mouse_buttons(),
-                        );
+                        ) {
+                            Ok(()) => println!("Config file has been saved to: {}", path.display()),
+                            Err(err) => error_msg.set(Some(format!(
+                                "Failed to save config to {}: {err}", path.display()
+                            ))),
+                        }
                     }
                     None => println!("Cancel"),
                 }

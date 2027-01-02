@@ -177,6 +177,7 @@ pub fn MainWindow(
                             mouse_buttons,
                         }
                         ButtonSave {
+                            error_msg,
                             selected_board,
                             selected_logical_layout,
                             id_layout_l0,
